@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { decideSend, checkChallenge, normalizeOtpInput, OTP_POLICY } from "./otp.ts";
 import { generateOtpCode, hmac, randomToken, safeEqualHex, sha256 } from "./secrets.ts";
-import { roleAllowed, ruleFor, safeNextPath } from "./access.ts";
+import { roleAllowed, ruleFor, safeNextPath, shouldBootstrapAdmin } from "./access.ts";
 import { consentChanges, consentLinkState } from "./consent.ts";
 import { TaqnyatSms, UnifonicSms, toProviderRecipient } from "./sms/index.ts";
 
@@ -130,5 +130,14 @@ describe("مزوّدو الرسائل", () => {
 
     const bad = vi.fn().mockResolvedValue(new Response("{}", { status: 401 }));
     await expect(new TaqnyatSms("tok", "H", bad).send("+966512345678", "x")).rejects.toThrow("401");
+  });
+});
+
+describe("أول حساب إدارة", () => {
+  it("يعمل لصاحب الرقم فقط وقبل وجود أي مدير", () => {
+    expect(shouldBootstrapAdmin("+966512345678", "+966512345678", 0)).toBe(true);
+    expect(shouldBootstrapAdmin("+966512345678", "+966512345678", 1)).toBe(false);
+    expect(shouldBootstrapAdmin("+966512345678", "+966511111111", 0)).toBe(false);
+    expect(shouldBootstrapAdmin(null, "+966512345678", 0)).toBe(false);
   });
 });

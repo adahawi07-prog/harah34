@@ -44,3 +44,11 @@ export function safeNextPath(next: string | null | undefined): string {
 
 export const SESSION_COOKIE = "h34_session";
 export const SESSION_TTL_MS = 30 * 24 * 3_600_000; // 30 يومًا
+
+/**
+ * أول حساب إدارة في الإنتاج: إذا دخل صاحب الرقم المضبوط في INITIAL_ADMIN_PHONE
+ * ولا يوجد أي حساب إدارة بعد، يصبح من الإدارة. لا أثر له بعد وجود أول مدير.
+ */
+export function shouldBootstrapAdmin(configuredPhone: string | null, phone: string, adminCount: number): boolean {
+  return !!configuredPhone && configuredPhone === phone && adminCount === 0;
+}

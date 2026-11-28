@@ -5,7 +5,9 @@ import { generateOtpCode, hmac, safeEqualHex } from "./secrets.ts";
 import { checkChallenge, decideSend, OTP_POLICY } from "./otp.ts";
 import { getSmsProvider } from "./sms/index.ts";
 import { smsText } from "./sms/messages.ts";
-import { maskPhone } from "./phone.ts";
+import { maskPhone, normalizeSaudiPhone } from "./phone.ts";
+import { shouldBootstrapAdmin } from "./access.ts";
+import { audit } from "./audit.ts";
 
 export type OtpResult = { ok: true } | { ok: false; status: 400 | 429 | 502; message: string; retryAfterSec?: number };
 
@@ -68,7 +70,12 @@ export async function verifyOtp(phone: string, code: string, now = new Date()): 
 
   // أول دخول ينشئ حساب مسؤول فريق. الأدوار الأخرى (مدرب، كشّاف، إدارة) تمنحها الإدارة.
   const existing = await db.user.findUnique({ where: { phone } });
-  if (existing) return { ok: true, user: existing, isNew: false };
-  const user = await db.user.create({ data: { phone, name: "", role: "TEAM_MANAGER" } });
-  return { ok: true, user, isNew: true };
+  let user = existing ?? (await db.user.create({ data: { phone, name: "", role: "TEAM_MANAGER" } }));
+
+  const configured = process.env.INITIAL_ADMIN_PHONE ? normalizeSaudiPhone(process.env.INITIAL_ADMIN_PHONE) : null;
+  if (user.role !== "ADMIN" && shouldBootstrapAdmin(configured, phone, await db.user.count({ where: { role: "ADMIN" } }))) {
+    user = await db.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
+    await audit(db, user.id, "user.role", "User", user.id, { from: existing?.role ?? null, to: "ADMIN", reason: "INITIAL_ADMIN_PHONE" });
+  }
+  return { ok: true, user, isNew: !existing };
 }
