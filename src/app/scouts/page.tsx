@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { AGE_GROUPS, JAZAN_GOVERNORATES, POSITIONS, type AgeGroupKey, type PositionKey } from "@/lib/constants";
 import { summarizeRatings } from "@/lib/rating";
+import { requirePageRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,18 @@ export default async function ScoutsPage({
 }: {
   searchParams: Promise<{ governorate?: string; ageGroup?: string; position?: string; minRating?: string }>;
 }) {
+  const user = await requirePageRole("/scouts", "SCOUT");
+  if (user.role !== "ADMIN") {
+    const profile = await db.scoutProfile.findUnique({ where: { userId: user.id } });
+    if (!profile?.verified) {
+      return (
+        <div className="card space-y-2">
+          <h1 className="text-3xl font-black">حسابك بانتظار الاعتماد</h1>
+          <p className="text-muted">لا تظهر ملفات اللاعبين إلا للكشّافين الذين اعتمدتهم الإدارة.</p>
+        </div>
+      );
+    }
+  }
   const sp = await searchParams;
   const ageGroup = sp.ageGroup as AgeGroupKey | undefined;
   const position = sp.position as PositionKey | undefined;
@@ -21,7 +34,10 @@ export default async function ScoutsPage({
   const players = await db.player.findMany({
     where: {
       position: position || undefined,
-      consents: { some: { scope: "SCOUT_VISIBLE", revokedAt: null } },
+      AND: [
+        { consents: { some: { scope: "SCOUT_VISIBLE", revokedAt: null } } },
+        { consents: { some: { scope: "PARTICIPATION", revokedAt: null } } },
+      ],
       team: {
         status: "APPROVED",
         governorate: sp.governorate || undefined,

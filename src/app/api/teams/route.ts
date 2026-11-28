@@ -1,9 +1,21 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { AuthError, requireRole } from "@/lib/auth";
 import { teamRegistrationInput, zodMessages } from "@/lib/validation";
+import { sendConsentRequests } from "@/lib/consent-service";
 
-/** تسجيل فريق جديد مع لاعبيه وموافقة المشاركة. الفريق يبدأ بحالة PENDING حتى تعتمده الإدارة. */
+/**
+ * تسجيل فريق جديد مع لاعبيه. مسؤول الفريق هو المستخدم المسجّل دخوله (جواله موثّق برمز التحقق).
+ * الفريق يبدأ بحالة PENDING حتى تعتمده الإدارة، ولا يُفعّل أي لاعب حتى يوافق ولي أمره عبر الرابط المرسل له.
+ */
 export async function POST(req: Request) {
+  let me;
+  try {
+    me = await requireRole("TEAM_MANAGER");
+  } catch (err) {
+    if (err instanceof AuthError) return NextResponse.json({ errors: [err.message] }, { status: err.status });
+    throw err;
+  }
   const body = await req.json().catch(() => null);
   const parsed = teamRegistrationInput.safeParse(body);
   if (!parsed.success) {
@@ -28,12 +40,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ errors: ["فيه فريق مسجّل بنفس الاسم في هذي المحافظة"] }, { status: 409 });
   }
 
-  const team = await db.$transaction(async (tx) => {
-    const manager = await tx.user.upsert({
-      where: { phone: t.managerPhone },
-      update: {},
-      create: { phone: t.managerPhone, name: t.managerName, role: "TEAM_MANAGER" },
-    });
+  const { team, players } = await db.$transaction(async (tx) => {
+    if (me.name !== t.managerName) await tx.user.update({ where: { id: me.id }, data: { name: t.managerName } });
 
     const created = await tx.team.create({
       data: {
@@ -43,11 +51,12 @@ export async function POST(req: Request) {
         ageGroup: t.ageGroup,
         pitchType: t.pitchType,
         pitchMapUrl: t.pitchMapUrl || null,
-        managerId: manager.id,
+        managerId: me.id,
         seasonId: season.id,
       },
     });
 
+    const players = [];
     for (const p of t.players) {
       const player = await tx.player.create({
         data: {
@@ -58,14 +67,13 @@ export async function POST(req: Request) {
           isCaptain: p.isCaptain,
           teamId: created.id,
         },
+        select: { id: true, fullName: true, guardianPhone: true },
       });
-      // إقرار مسؤول الفريق مبدئي فقط؛ موافقة ولي الأمر الفعلية تُطلب برسالة (المرحلة 1)
-      await tx.guardianConsent.create({
-        data: { playerId: player.id, scope: "PARTICIPATION", guardianPhone: p.guardianPhone },
-      });
+      players.push(player);
     }
-    return created;
+    return { team: created, players };
   });
 
-  return NextResponse.json({ teamId: team.id, teamName: team.name }, { status: 201 });
+  const consentSms = await sendConsentRequests(team.name, players);
+  return NextResponse.json({ teamId: team.id, teamName: team.name, consentSms }, { status: 201 });
 }

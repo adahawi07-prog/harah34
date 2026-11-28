@@ -29,25 +29,25 @@ enum AgeGroup {
 }
 
 enum Position {
-  GOALKEEPER  // حارس مرمى
-  DEFENDER    // مدافع
-  FULLBACK    // ظهير
-  MIDFIELDER  // وسط
-  WINGER      // جناح
-  FORWARD     // مهاجم
+  GOALKEEPER // حارس مرمى
+  DEFENDER // مدافع
+  FULLBACK // ظهير
+  MIDFIELDER // وسط
+  WINGER // جناح
+  FORWARD // مهاجم
 }
 
 enum PitchType {
   GRASS // نجيلي
-  DIRT  // ترابي
-  NONE  // لا يوجد
+  DIRT // ترابي
+  NONE // لا يوجد
 }
 
 enum Stage {
   NEIGHBORHOOD // الحي
-  GOVERNORATE  // المحافظة
-  REGION       // المنطقة
-  NATIONAL     // النهائيات الوطنية
+  GOVERNORATE // المحافظة
+  REGION // المنطقة
+  NATIONAL // النهائيات الوطنية
 }
 
 enum MatchStatus {
@@ -66,7 +66,7 @@ enum MatchEventType {
 
 enum ConsentScope {
   PARTICIPATION // المشاركة في الدوري
-  MEDIA         // نشر الصور والمقاطع
+  MEDIA // نشر الصور والمقاطع
   SCOUT_VISIBLE // الظهور للكشّافين
 }
 
@@ -92,10 +92,54 @@ model User {
 
   coachProfile    CoachProfile?
   scoutProfile    ScoutProfile?
-  managedTeams    Team[]            @relation("TeamManager")
-  coachedMatches  Match[]           @relation("MatchCoach")
+  managedTeams    Team[]                @relation("TeamManager")
+  coachedMatches  Match[]               @relation("MatchCoach")
   evaluations     Evaluation[]
   contactRequests ScoutContactRequest[]
+  sessions        Session[]
+}
+
+// رمز تحقق لمرة واحدة يُرسل برسالة نصية. لا يُخزَّن الرمز نفسه، فقط بصمته (HMAC).
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phone      String // +9665XXXXXXXX
+  codeHash   String
+  ipHash     String? // بصمة عنوان IP لتحديد المعدل، لا يُخزّن العنوان نفسه
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime? // عند نجاح التحقق أو إبطاله بطلب رمز أحدث
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+// جلسة دخول. الكوكي يحمل الرمز، وقاعدة البيانات تحمل بصمته فقط (SHA-256).
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// طلب موافقة يصل لولي الأمر برابط في رسالة نصية. الرابط لمرة واحدة وله تاريخ انتهاء.
+model ConsentRequest {
+  id            String    @id @default(cuid())
+  tokenHash     String    @unique
+  playerId      String
+  player        Player    @relation(fields: [playerId], references: [id])
+  guardianPhone String
+  expiresAt     DateTime
+  sentAt        DateTime? // فارغ إذا فشل الإرسال
+  respondedAt   DateTime?
+  declined      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  @@index([playerId])
 }
 
 model CoachProfile {
@@ -145,9 +189,9 @@ model Team {
   seasonId  String
   season    Season @relation(fields: [seasonId], references: [id])
 
-  players      Player[]
-  homeMatches  Match[]  @relation("HomeTeam")
-  awayMatches  Match[]  @relation("AwayTeam")
+  players     Player[]
+  homeMatches Match[]  @relation("HomeTeam")
+  awayMatches Match[]  @relation("AwayTeam")
 
   @@unique([seasonId, name, governorate])
   @@index([governorate, ageGroup])
@@ -167,6 +211,7 @@ model Player {
   team   Team   @relation(fields: [teamId], references: [id])
 
   consents        GuardianConsent[]
+  consentRequests ConsentRequest[]
   events          MatchEvent[]
   evaluations     Evaluation[]
   media           Media[]
@@ -203,11 +248,11 @@ model Match {
   awayScore   Int?
 
   homeTeamId String
-  homeTeam   Team   @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  homeTeam   Team    @relation("HomeTeam", fields: [homeTeamId], references: [id])
   awayTeamId String
-  awayTeam   Team   @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  awayTeam   Team    @relation("AwayTeam", fields: [awayTeamId], references: [id])
   coachId    String?
-  coach      User?  @relation("MatchCoach", fields: [coachId], references: [id])
+  coach      User?   @relation("MatchCoach", fields: [coachId], references: [id])
 
   events      MatchEvent[]
   evaluations Evaluation[]

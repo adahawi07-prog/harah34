@@ -36,7 +36,6 @@ export const teamRegistrationInput = z
     neighborhood: z.string().trim().min(2, "اكتب اسم الحي أو القرية"),
     ageGroup: z.enum(ageGroupKeys),
     managerName: z.string().trim().min(3, "اكتب اسم مسؤول الفريق"),
-    managerPhone: saudiPhone,
     pitchType: z.enum(["GRASS", "DIRT", "NONE"]),
     pitchMapUrl: z.string().url("الرابط غير صحيح").optional().or(z.literal("")),
     players: z

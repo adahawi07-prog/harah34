@@ -1,14 +1,23 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 /** قائمة مباريات المدرب المسندة إليه */
 export default async function CoachHome() {
-  const user = await getCurrentUser();
+  const user = await requirePageRole("/coach", "COACH");
+  const profile = user.role === "ADMIN" ? null : await db.coachProfile.findUnique({ where: { userId: user.id } });
+  if (user.role !== "ADMIN" && !profile?.verified) {
+    return (
+      <div className="card space-y-2">
+        <h1 className="text-3xl font-black">حسابك بانتظار الاعتماد</h1>
+        <p className="text-muted">لا يمكنك إدارة المباريات أو التقييم حتى تتحقق الإدارة من رخصتك.</p>
+      </div>
+    );
+  }
   const matches = await db.match.findMany({
-    where: user?.role === "ADMIN" ? {} : { coachId: user?.id },
+    where: user.role === "ADMIN" ? {} : { coachId: user.id },
     include: { homeTeam: true, awayTeam: true, _count: { select: { evaluations: true } } },
     orderBy: [{ round: "asc" }],
     take: 50,

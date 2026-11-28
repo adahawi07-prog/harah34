@@ -24,15 +24,18 @@ export async function POST(req: Request) {
       }
     }
 
-    // اللاعبون لازم يكونون من فريقي المباراة
+    // اللاعبون لازم يكونون من فريقي المباراة، ووافق ولي أمرهم على المشاركة
     const allowed = await db.player.findMany({
-      where: { teamId: { in: [match.homeTeamId, match.awayTeamId] } },
+      where: {
+        teamId: { in: [match.homeTeamId, match.awayTeamId] },
+        consents: { some: { scope: "PARTICIPATION", revokedAt: null } },
+      },
       select: { id: true },
     });
     const allowedIds = new Set(allowed.map((p) => p.id));
     const invalid = evaluations.filter((e) => !allowedIds.has(e.playerId));
     if (invalid.length) {
-      return NextResponse.json({ errors: ["فيه لاعب مو من فريقي المباراة"] }, { status: 400 });
+      return NextResponse.json({ errors: ["فيه لاعب ليس من فريقي المباراة أو لم يوافق ولي أمره بعد"] }, { status: 400 });
     }
 
     await db.$transaction(

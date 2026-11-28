@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Cairo, Tajawal } from "next/font/google";
 import "./globals.css";
+import UserMenu from "@/components/UserMenu";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", weight: ["500", "700", "900"] });
 const tajawal = Tajawal({ subsets: ["arabic", "latin"], variable: "--font-tajawal", weight: ["400", "500", "700"] });
@@ -27,12 +28,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="font-display text-2xl font-black">
               حارة <span className="text-gold">34</span>
             </Link>
-            <nav className="flex flex-wrap gap-4 text-sm font-bold text-muted-dark">
+            <nav className="flex flex-wrap items-center gap-4 text-sm font-bold text-muted-dark">
               {nav.map((n) => (
                 <Link key={n.href} href={n.href} className="hover:text-paper">
                   {n.label}
                 </Link>
               ))}
+              <UserMenu />
             </nav>
           </div>
         </header>
