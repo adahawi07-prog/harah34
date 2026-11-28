@@ -5,9 +5,9 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url       = env("DATABASE_URL")
-  // اتصال مباشر للترحيلات (Supabase: المنفذ 5432)، و DATABASE_URL عبر الـpooler للتطبيق
-  directUrl = env("DIRECT_URL")
+  // رابط واحد للتطبيق والترحيلات. Prisma Postgres من Vercel يضبطه تلقائيًا.
+  // مع Supabase استخدم رابط Session pooler (المنفذ 5432).
+  url      = env("DATABASE_URL")
 }
 
 enum Role {

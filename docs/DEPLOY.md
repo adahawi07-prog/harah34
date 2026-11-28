@@ -1,6 +1,6 @@
 # نشر «حارة 34»
 
-الطريقة الأسهل للدوري التجريبي: **GitHub + Vercel + Supabase + مزوّد رسائل سعودي**.
+الطريقة الأسهل للدوري التجريبي: **GitHub + Vercel (مع Prisma Postgres) + مزوّد رسائل سعودي**، وتخزين S3 للملفات.
 المدة المتوقعة: ساعة تقريبًا، أغلبها انتظار تفعيل اسم المرسل لدى مزوّد الرسائل.
 
 > **قبل النشر الفعلي — حماية البيانات:** المنصة تحفظ بيانات قاصرين (أسماء، سنوات ميلاد، أرقام أولياء أمور، مقاطع).
@@ -25,14 +25,21 @@
 > رمز الدخول يظهر في **Vercel ← المشروع ← Logs** (والرقم مخفي)، ولا يصل لأي جوال. للتجربة الشخصية فقط:
 > روابط موافقة أولياء الأمور لن تصل لأحد، فلا تسجّل لاعبين حقيقيين. احذف المتغيرين عند تفعيل المزوّد.
 
-## 2. قاعدة البيانات والتخزين (Supabase)
+## 2. قاعدة البيانات
 
-1. أنشئ مشروعًا في supabase.com، واحفظ كلمة مرور قاعدة البيانات.
-2. **Project Settings ← Database ← Connection string**:
-   - **Transaction pooler** (المنفذ 6543) ← `DATABASE_URL`، وأضف في آخره `?pgbouncer=true&connection_limit=1`
-   - **Session pooler** أو **Direct** (المنفذ 5432) ← `DIRECT_URL`
-3. **Storage ← New bucket**: الاسم `harah34-private`، و**اترك Public مطفأ**.
-4. **Storage ← Settings ← S3 Connection**: فعّله، وأنشئ **Access key**:
+**الأسهل: Prisma Postgres من Vercel.** عند إنشاء المشروع في Vercel تظهر «Optional Integrations»:
+اضغط **Add** بجانب **Prisma Postgres** واتبع الخطوات. يضبط `DATABASE_URL` تلقائيًا.
+(أو لاحقًا من المشروع: **Storage ← Create Database ← Prisma Postgres** واربطه بالمشروع.)
+
+**بديل: Supabase.** **Connect ← Session pooler** (المنفذ 5432) ← `DATABASE_URL`، مع كلمة مرور قاعدة البيانات مكان `[YOUR-PASSWORD]`.
+
+## 2ب. التخزين (للرخص والصور والمقاطع)
+
+يمكن تأجيله: الموقع يعمل بدونه، ورفع الملفات فقط لا يعمل. مع Supabase:
+
+1. أنشئ مشروعًا في supabase.com.
+2. **Storage ← New bucket**: الاسم `harah34-private`، و**اترك Public مطفأ**.
+3. **Storage ← Settings ← S3 Connection**: فعّله، وأنشئ **Access key**:
    - `S3_ENDPOINT` = رابط الـEndpoint المعروض (ينتهي بـ `/storage/v1/s3`)
    - `S3_REGION` = المنطقة المعروضة
    - `S3_ACCESS_KEY_ID` و `S3_SECRET_ACCESS_KEY`
@@ -55,8 +62,7 @@
 
 | المتغير | القيمة |
 | --- | --- |
-| `DATABASE_URL` | رابط الـpooler من Supabase (الخطوة 2) |
-| `DIRECT_URL` | الرابط المباشر من Supabase |
+| `DATABASE_URL` | يضبطه Prisma Postgres تلقائيًا (أو رابط Supabase) |
 | `AUTH_SECRET` | سرّ عشوائي: `openssl rand -base64 48` (لا تستخدم سرّ التطوير) |
 | `APP_URL` | رابط الموقع، يبدأ بـ `https://` |
 | `SMS_PROVIDER` | `taqnyat` أو `unifonic` |
@@ -74,7 +80,7 @@
 البيانات التجريبية (`db:seed`) **لا تُستخدم في الإنتاج**. من جهازك، بعد أول نشر:
 
 ```bash
-DATABASE_URL="<DIRECT_URL من Supabase>" DIRECT_URL="<نفسه>" npm run create-admin -- 05XXXXXXXX "اسمك"
+DATABASE_URL="<قيمة DATABASE_URL من Vercel ← Settings ← Environment Variables>" npm run create-admin -- 05XXXXXXXX "اسمك"
 ```
 
 ثم ادخل الموقع برقمك، وأنشئ الموسم من **لوحة الإدارة ← المواسم والمباريات**. التسجيل يفتح تلقائيًا للموسم الذي يقع اليوم بين تاريخيه.

@@ -10,7 +10,6 @@ export function checkProductionEnv(env: Record<string, string | undefined>): Env
   };
 
   need("DATABASE_URL", "رابط قاعدة البيانات");
-  need("DIRECT_URL", "رابط مباشر لقاعدة البيانات للترحيلات");
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) errors.push("AUTH_SECRET مطلوب وطوله 32 حرفًا على الأقل (openssl rand -base64 48)");
   if (env.AUTH_SECRET === "dev-only-secret-change-me-0123456789abcdef") errors.push("AUTH_SECRET هو سرّ التطوير، أنشئ سرًا جديدًا");
   if (!env.APP_URL) errors.push("APP_URL مطلوب: رابط الموقع، يُستخدم في روابط موافقة أولياء الأمور");

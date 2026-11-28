@@ -119,7 +119,7 @@ describe("أرقام الجهات الرسمية", () => {
 import { checkProductionEnv } from "./env-check.ts";
 describe("فحص إعدادات الإنتاج", () => {
   const good = {
-    DATABASE_URL: "postgres://x", DIRECT_URL: "postgres://y", AUTH_SECRET: "a".repeat(48), APP_URL: "https://harah34.sa",
+    DATABASE_URL: "postgres://x", AUTH_SECRET: "a".repeat(48), APP_URL: "https://harah34.sa",
     SMS_PROVIDER: "taqnyat", SMS_SENDER_ID: "Harah34", TAQNYAT_BEARER_TOKEN: "t",
     STORAGE_PROVIDER: "s3", S3_BUCKET: "b", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s", SCOUT_SUBSCRIPTIONS: "off",
   };
@@ -141,7 +141,7 @@ describe("فحص إعدادات الإنتاج", () => {
 
 describe("وضع المعاينة", () => {
   it("يسمح بالرسائل في السجل مع تنبيه فقط إذا فُعّل صراحة", () => {
-    const base = { DATABASE_URL: "x", DIRECT_URL: "y", AUTH_SECRET: "a".repeat(48), APP_URL: "https://h.app", SMS_PROVIDER: "console", STORAGE_PROVIDER: "s3", S3_BUCKET: "b", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s", SCOUT_SUBSCRIPTIONS: "off" };
+    const base = { DATABASE_URL: "x", AUTH_SECRET: "a".repeat(48), APP_URL: "https://h.app", SMS_PROVIDER: "console", STORAGE_PROVIDER: "s3", S3_BUCKET: "b", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s", SCOUT_SUBSCRIPTIONS: "off" };
     expect(checkProductionEnv(base).errors.length).toBe(1);
     const r = checkProductionEnv({ ...base, SMS_PREVIEW_MODE: "1" });
     expect(r.errors).toEqual([]);
