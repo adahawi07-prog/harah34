@@ -90,7 +90,10 @@ export function getSmsProvider(): SmsProvider {
   if (kind === "unifonic") cached = new UnifonicSms(required("UNIFONIC_APP_SID"), required("SMS_SENDER_ID"));
   else if (kind === "taqnyat") cached = new TaqnyatSms(required("TAQNYAT_BEARER_TOKEN"), required("SMS_SENDER_ID"));
   else if (kind === "console") {
-    if (process.env.NODE_ENV === "production") throw new Error("SMS_PROVIDER=console غير مسموح في الإنتاج");
+    // وضع المعاينة: قبل اعتماد مزوّد الرسائل، يقرأ صاحب المشروع الرمز من سجل الخادم (Vercel Logs) ليجرّب بنفسه
+    if (process.env.NODE_ENV === "production" && process.env.SMS_PREVIEW_MODE !== "1") {
+      throw new Error("SMS_PROVIDER=console غير مسموح في الإنتاج إلا مع SMS_PREVIEW_MODE=1");
+    }
     cached = new ConsoleSms();
   } else throw new Error(`مزوّد رسائل غير معروف: ${kind}`);
   return cached;

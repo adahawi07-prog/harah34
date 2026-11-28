@@ -17,7 +17,13 @@ export function checkProductionEnv(env: Record<string, string | undefined>): Env
   else if (!env.APP_URL.startsWith("https://")) errors.push("APP_URL لازم يبدأ بـ https://");
 
   const sms = env.SMS_PROVIDER ?? "console";
-  if (sms === "console") errors.push("SMS_PROVIDER لازم يكون unifonic أو taqnyat، وإلا لن يستطيع أحد تسجيل الدخول");
+  if (sms === "console") {
+    if (env.SMS_PREVIEW_MODE === "1") {
+      warnings.push("وضع المعاينة: رموز الدخول وروابط الموافقة تظهر في سجل الخادم فقط ولا تصل لأي جوال. للتجربة الشخصية فقط، ولا تسجّل لاعبين حقيقيين");
+    } else {
+      errors.push("SMS_PROVIDER لازم يكون unifonic أو taqnyat، وإلا لن يستطيع أحد تسجيل الدخول (أو SMS_PREVIEW_MODE=1 للتجربة الشخصية قبل اعتماد المزوّد)");
+    }
+  }
   else {
     need("SMS_SENDER_ID", "اسم المرسل المعتمد لدى مزوّد الرسائل");
     if (sms === "unifonic") need("UNIFONIC_APP_SID", "مفتاح Unifonic");

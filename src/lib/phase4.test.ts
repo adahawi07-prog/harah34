@@ -138,3 +138,13 @@ describe("فحص إعدادات الإنتاج", () => {
     expect(r.warnings.length).toBe(2);
   });
 });
+
+describe("وضع المعاينة", () => {
+  it("يسمح بالرسائل في السجل مع تنبيه فقط إذا فُعّل صراحة", () => {
+    const base = { DATABASE_URL: "x", DIRECT_URL: "y", AUTH_SECRET: "a".repeat(48), APP_URL: "https://h.app", SMS_PROVIDER: "console", STORAGE_PROVIDER: "s3", S3_BUCKET: "b", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s", SCOUT_SUBSCRIPTIONS: "off" };
+    expect(checkProductionEnv(base).errors.length).toBe(1);
+    const r = checkProductionEnv({ ...base, SMS_PREVIEW_MODE: "1" });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.join()).toMatch("وضع المعاينة");
+  });
+});
