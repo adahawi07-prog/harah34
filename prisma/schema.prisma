@@ -14,6 +14,7 @@ enum Role {
   TEAM_MANAGER
   GUARDIAN
   SCOUT
+  OFFICIAL // جهة رسمية: ترى الأرقام المجمّعة فقط، بلا أي بيانات شخصية
 }
 
 enum ApprovalStatus {
@@ -97,6 +98,9 @@ model User {
   evaluations     Evaluation[]
   contactRequests ScoutContactRequest[]
   sessions        Session[]
+  notifications   Notification[]
+  shortlists      Shortlist[]
+  payments        Payment[]
   auditLogs       AuditLog[]
   matchEvents     MatchEvent[]
   uploadedMedia   Media[]
@@ -239,6 +243,7 @@ model Player {
   evaluations     Evaluation[]
   media           Media[]
   contactRequests ScoutContactRequest[]
+  shortlistItems  ShortlistItem[]
 
   @@index([teamId])
   @@index([birthYear, position])
@@ -348,13 +353,80 @@ enum MediaStatus {
   READY
 }
 
+// طلب تواصل من كشّاف. يصل لولي الأمر فقط، ولا يرى الكشّاف رقمه أبدًا.
+// عند القبول يُرسل لولي الأمر رقم الكشّاف ليتواصل هو إن شاء.
 model ScoutContactRequest {
-  id        String               @id @default(cuid())
+  id          String               @id @default(cuid())
+  scoutId     String
+  scout       User                 @relation(fields: [scoutId], references: [id])
+  playerId    String
+  player      Player               @relation(fields: [playerId], references: [id])
+  message     String
+  status      ContactRequestStatus @default(PENDING)
+  createdAt   DateTime             @default(now())
+  respondedAt DateTime?
+
+  @@index([playerId, status])
+  @@index([scoutId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+// قائمة مختصرة خاصة بالكشّاف
+model Shortlist {
+  id        String          @id @default(cuid())
   scoutId   String
-  scout     User                 @relation(fields: [scoutId], references: [id])
-  playerId  String
-  player    Player               @relation(fields: [playerId], references: [id])
-  message   String
-  status    ContactRequestStatus @default(PENDING)
-  createdAt DateTime             @default(now())
+  scout     User            @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime        @default(now())
+  items     ShortlistItem[]
+
+  @@index([scoutId])
+}
+
+model ShortlistItem {
+  id          String    @id @default(cuid())
+  shortlistId String
+  shortlist   Shortlist @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
+  playerId    String
+  player      Player    @relation(fields: [playerId], references: [id])
+  note        String?
+  addedAt     DateTime  @default(now())
+
+  @@unique([shortlistId, playerId])
+}
+
+enum PaymentStatus {
+  INITIATED
+  PAID
+  FAILED
+}
+
+// دفعة اشتراك كشّاف. لا نخزّن أي بيانات بطاقة؛ الدفع كله في صفحة المزوّد.
+model Payment {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  provider    String // moyasar | dev
+  providerRef String?       @unique // رقم الفاتورة لدى المزوّد
+  plan        String // monthly | yearly
+  amount      Int // بالهللة
+  currency    String        @default("SAR")
+  status      PaymentStatus @default(INITIATED)
+  paidAt      DateTime?
+  periodEnd   DateTime? // نهاية الاشتراك بعد هذه الدفعة
+  createdAt   DateTime      @default(now())
+
+  @@index([userId, createdAt])
 }

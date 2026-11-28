@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { formatSaudiPhone } from "@/lib/phone";
 import ActionForm from "@/components/ActionForm";
-import { reviewApplication, upsertUserRole } from "../actions";
+import { grantScoutSubscription, reviewApplication, upsertUserRole } from "../actions";
 import { ROLE_LABELS, dateFmt } from "../labels";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function AdminPeople() {
       include: { user: { select: { id: true, name: true, phone: true, role: true, _count: { select: { managedTeams: true } } } } },
     }),
     db.user.findMany({
-      where: { role: { in: ["ADMIN", "COACH", "SCOUT"] } },
+      where: { role: { in: ["ADMIN", "COACH", "SCOUT", "OFFICIAL"] } },
       orderBy: [{ role: "asc" }, { name: "asc" }],
       include: { coachProfile: true, scoutProfile: true },
     }),
@@ -77,7 +77,7 @@ export default async function AdminPeople() {
           <label>
             <span className="label">الدور</span>
             <select name="role" className="input" defaultValue="COACH">
-              {(["COACH", "SCOUT", "ADMIN", "TEAM_MANAGER"] as const).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+              {(["COACH", "SCOUT", "OFFICIAL", "ADMIN", "TEAM_MANAGER"] as const).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
             </select>
           </label>
           <button className="btn">حفظ</button>
@@ -104,6 +104,15 @@ export default async function AdminPeople() {
                   {pending && <span className="rounded-full bg-gold/20 px-2 py-0.5 text-xs font-bold">غير معتمد</span>}
                   <span dir="ltr" className="text-muted">{formatSaudiPhone(u.phone)}</span>
                 </span>
+                {u.role === "SCOUT" && u.scoutProfile?.verified && (
+                  <ActionForm action={grantScoutSubscription.bind(null, u.id)} className="flex w-full flex-wrap items-center gap-2">
+                    <span className="text-muted">
+                      {u.scoutProfile.subscribedTo && u.scoutProfile.subscribedTo > new Date() ? `مشترك حتى ${dateFmt.format(u.scoutProfile.subscribedTo)}` : "بلا اشتراك"}
+                    </span>
+                    <input type="date" name="until" className="input !w-auto !py-1" required />
+                    <button className="rounded-full px-3 py-1 ring-1 ring-line">منح اشتراك حتى</button>
+                  </ActionForm>
+                )}
               </li>
             );
           })}

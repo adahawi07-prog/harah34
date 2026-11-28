@@ -6,7 +6,7 @@ export const APPROVAL_LABELS: Record<ApprovalStatus, string> = {
   REJECTED: "مرفوض",
 };
 
-export const ROLE_LABELS = { ADMIN: "الإدارة", COACH: "مدرب", TEAM_MANAGER: "مسؤول فريق", GUARDIAN: "ولي أمر", SCOUT: "كشّاف" } as const;
+export { ROLE_LABELS } from "@/lib/roles";
 
 export const AUDIT_LABELS: Record<string, string> = {
   "team.status": "حالة فريق",

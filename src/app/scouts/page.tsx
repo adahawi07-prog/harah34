@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { AGE_GROUPS, JAZAN_GOVERNORATES, POSITIONS, type AgeGroupKey, type PositionKey } from "@/lib/constants";
 import { summarizeRatings } from "@/lib/rating";
 import { requirePageRole } from "@/lib/auth";
+import ScoutTabs from "./ScoutTabs";
+import { scoutStatus } from "./gate";
 
 export const dynamic = "force-dynamic";
 
@@ -16,16 +18,27 @@ export default async function ScoutsPage({
   searchParams: Promise<{ governorate?: string; ageGroup?: string; position?: string; minRating?: string; verified?: string }>;
 }) {
   const user = await requirePageRole("/scouts", "SCOUT");
-  if (user.role !== "ADMIN") {
-    const profile = await db.scoutProfile.findUnique({ where: { userId: user.id } });
-    if (!profile?.verified) {
-      return (
-        <div className="card space-y-2">
-          <h1 className="text-3xl font-black">حسابك بانتظار الاعتماد</h1>
-          <p className="text-muted">لا تظهر ملفات اللاعبين إلا للكشّافين الذين اعتمدتهم الإدارة.</p>
+  const status = await scoutStatus(user);
+  if (!status.verified) {
+    return (
+      <div className="card space-y-3">
+        <h1 className="text-3xl font-black">حسابك بانتظار الاعتماد</h1>
+        <p className="text-muted">لا تظهر ملفات اللاعبين إلا للكشّافين الذين اعتمدتهم الإدارة.</p>
+        <Link href="/apply" className="btn">طلب الاعتماد</Link>
+      </div>
+    );
+  }
+  if (!status.active) {
+    return (
+      <div className="space-y-6">
+        <ScoutTabs />
+        <div className="card space-y-3">
+          <h1 className="text-3xl font-black">{status.subscribedTo ? "انتهى اشتراكك" : "اشترك لتبدأ البحث"}</h1>
+          <p className="text-muted">البحث في ملفات اللاعبين الموثّقة وطلبات التواصل متاحة للكشّافين المشتركين.</p>
+          <Link href="/scouts/subscribe" className="btn">خطط الاشتراك</Link>
         </div>
-      );
-    }
+      </div>
+    );
   }
   const sp = await searchParams;
   const ageGroup = sp.ageGroup as AgeGroupKey | undefined;
@@ -74,6 +87,7 @@ export default async function ScoutsPage({
 
   return (
     <div className="space-y-6">
+      <ScoutTabs />
       <h1 className="text-4xl font-black">بحث الكشّافين</h1>
 
       <form className="card grid gap-3 md:grid-cols-6 md:items-end">

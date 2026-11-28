@@ -22,7 +22,7 @@ export const seasonInput = z
   })
   .refine((s) => s.endDate > s.startDate, { message: "تاريخ النهاية لازم يكون بعد البداية" });
 
-export const STAFF_ROLES = ["ADMIN", "COACH", "SCOUT", "TEAM_MANAGER", "GUARDIAN"] as const;
+export const STAFF_ROLES = ["ADMIN", "COACH", "SCOUT", "TEAM_MANAGER", "GUARDIAN", "OFFICIAL"] as const;
 
 export const userRoleInput = z.object({
   phone: saudiPhone,

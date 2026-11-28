@@ -22,7 +22,9 @@ export class ConsoleSms implements SmsProvider {
   readonly sent: { to: string; body: string }[] = [];
   async send(to: string, body: string) {
     this.sent.push({ to, body });
-    console.info(`[sms:console] إلى ${maskPhone(to)}: ${body}`);
+    // نخفي أي رقم جوال داخل نص الرسالة أيضًا (مثل رقم الكشّاف المرسل لولي الأمر)
+    const safe = body.replace(/(?:\+?966|0)?5\d{8}/g, (m) => maskPhone(m.startsWith("+") ? m : `+966${m.slice(-9)}`));
+    console.info(`[sms:console] إلى ${maskPhone(to)}: ${safe}`);
   }
 }
 

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { runAction, type ActionState } from "@/lib/action-state";
+import { respondContactRequest } from "@/lib/contact-service";
 
 /**
  * ولي الأمر يمنح موافقة أو يسحبها بنفسه. يثبت أنه ولي الأمر بدخوله برقم الجوال المسجّل للاعب.
@@ -38,5 +39,15 @@ export async function setConsent(playerId: string, scope: ConsentScope, grant: b
     });
     revalidatePath("/guardian");
     return { ok: grant ? "تم حفظ موافقتك" : "تم سحب الموافقة" };
+  });
+}
+
+export async function answerContact(requestId: string, accept: boolean, _s: ActionState, _f: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const user = await requireRole();
+    const r = await respondContactRequest(user, requestId, accept);
+    if (!r.ok) return { error: r.error };
+    revalidatePath("/guardian");
+    return { ok: accept ? "أرسلنا لك رقم الكشّاف برسالة نصية، والتواصل بمبادرتك" : "أبلغنا الكشّاف باعتذارك" };
   });
 }

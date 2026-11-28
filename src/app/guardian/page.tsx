@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
 import { CONSENT_SCOPES } from "@/lib/consent";
 import ActionForm from "@/components/ActionForm";
-import { setConsent } from "./actions";
+import { answerContact, setConsent } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +20,17 @@ export default async function GuardianPage() {
       team: { select: { name: true, governorate: true } },
       consents: { where: { revokedAt: null }, select: { scope: true } },
       _count: { select: { media: { where: { status: "READY" } } } },
+      contactRequests: {
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true, message: true, status: true, createdAt: true,
+          scout: { select: { name: true, scoutProfile: { select: { organization: true } } } },
+        },
+      },
     },
   });
+  const pendingTotal = children.reduce((n, c) => n + c.contactRequests.filter((r) => r.status === "PENDING").length, 0);
 
   return (
     <div className="space-y-6">
@@ -29,6 +38,7 @@ export default async function GuardianPage() {
         <h1 className="text-4xl font-black">أبنائي</h1>
         <p className="text-muted">اللاعبون المسجّلون برقم جوالك. تقدر تغيّر موافقاتك في أي وقت.</p>
       </div>
+      {pendingTotal > 0 && <p className="card !border-gold font-bold">لديك {pendingTotal} طلب تواصل من كشّافين بانتظار ردك.</p>}
       {children.length === 0 && <p className="card text-muted">لا يوجد لاعبون مسجّلون برقمك.</p>}
       {children.map((c) => {
         const active = new Set(c.consents.map((x) => x.scope));
@@ -70,6 +80,31 @@ export default async function GuardianPage() {
                 );
               })}
             </ul>
+            {c.contactRequests.length > 0 && (
+              <div className="space-y-2 border-t border-line pt-4">
+                <h3 className="text-lg font-black">طلبات تواصل الكشّافين</h3>
+                <p className="text-sm text-muted">لا يرى الكشّاف رقمك. إذا وافقت نرسل لك رقمه برسالة، والتواصل بمبادرتك.</p>
+                {c.contactRequests.map((r) => (
+                  <div key={r.id} className="rounded-xl bg-paper p-3 text-sm">
+                    <p className="font-bold">{r.scout.name} · {r.scout.scoutProfile?.organization}</p>
+                    <p className="mt-1">{r.message}</p>
+                    {r.status === "PENDING" ? (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <ActionForm action={answerContact.bind(null, r.id, true)} className="flex flex-wrap items-center gap-2"
+                          confirm="سنرسل لك رقم الكشّاف برسالة نصية، ولن نعطيه رقمك. موافق؟">
+                          <button className="btn !px-4 !py-2 text-sm">أوافق على التواصل</button>
+                        </ActionForm>
+                        <ActionForm action={answerContact.bind(null, r.id, false)} className="flex flex-wrap items-center gap-2">
+                          <button className="btn !bg-transparent !px-4 !py-2 text-sm !text-ink ring-1 ring-line">أعتذر</button>
+                        </ActionForm>
+                      </div>
+                    ) : (
+                      <p className="mt-2 font-bold text-muted">{r.status === "ACCEPTED" ? "وافقت، وأرسلنا لك رقمه" : "اعتذرت"}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         );
       })}

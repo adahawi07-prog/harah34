@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Cairo, Tajawal } from "next/font/google";
 import "./globals.css";
 import UserMenu from "@/components/UserMenu";
+import RegisterSW from "@/components/RegisterSW";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", weight: ["500", "700", "900"] });
 const tajawal = Tajawal({ subsets: ["arabic", "latin"], variable: "--font-tajawal", weight: ["400", "500", "700"] });
@@ -10,7 +11,11 @@ const tajawal = Tajawal({ subsets: ["arabic", "latin"], variable: "--font-tajawa
 export const metadata: Metadata = {
   title: "حارة 34 — من الحارة إلى كأس العالم",
   description: "منصة لاكتشاف مواهب كرة القدم في فرق الحواري بالمملكة، بإشراف مدربين سعوديين معتمدين.",
+  appleWebApp: { capable: true, title: "حارة 34", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#0e2a1f", width: "device-width", initialScale: 1 };
 
 const nav = [
   { href: "/register", label: "سجّل فريقك" },
@@ -23,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ar" dir="rtl" className={`${cairo.variable} ${tajawal.variable}`}>
       <body className="min-h-screen">
+        <RegisterSW />
         <header className="bg-ink text-paper">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
             <Link href="/" className="font-display text-2xl font-black">

@@ -1,4 +1,4 @@
-// بيانات أولية للتطوير: موسم جازان التجريبي، إدارة 0500000000، مدرب معتمد 0500000001، كشّاف معتمد 0500000002، طلب مدرب 0500000003، فريق بانتظار الاعتماد، 4 فرق في صبيا، قرعة ونتائج وتقييمات
+// بيانات أولية للتطوير: موسم جازان التجريبي، إدارة 0500000000، مدرب معتمد 0500000001، كشّاف معتمد 0500000002، طلب مدرب 0500000003، جهة رسمية 0500000004، فريق بانتظار الاعتماد، 4 فرق في صبيا، قرعة ونتائج وتقييمات
 import { PrismaClient, type AgeGroup, type Position } from "@prisma/client";
 import { roundRobin } from "../src/lib/schedule.ts";
 
@@ -46,8 +46,15 @@ async function main() {
       phone: "+966500000002",
       name: "كشّاف تجريبي",
       role: "SCOUT",
-      scoutProfile: { create: { organization: "أكاديمية تجريبية", verified: true } },
+      scoutProfile: { create: { organization: "أكاديمية تجريبية", verified: true, subscribedTo: new Date(Date.now() + 365 * 86_400_000) } },
     },
+  });
+
+  // جهة رسمية: ترى لوحة الأرقام المجمّعة فقط
+  await db.user.upsert({
+    where: { phone: "+966500000004" },
+    update: {},
+    create: { phone: "+966500000004", name: "جهة رسمية تجريبية", role: "OFFICIAL" },
   });
 
   // طلب مدرب بانتظار المراجعة (بدون ملف رخصة)

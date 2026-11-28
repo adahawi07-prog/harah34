@@ -2,14 +2,19 @@
 import type { User } from "@prisma/client";
 import { db } from "./db.ts";
 import type { PlayerContext, Viewer } from "./player-access.ts";
+import { subscriptionActive } from "./subscription.ts";
 
 export async function viewerFor(user: User | null): Promise<Viewer | null> {
   if (!user) return null;
   const [coach, scout] = await Promise.all([
     user.role === "COACH" ? db.coachProfile.findUnique({ where: { userId: user.id }, select: { verified: true } }) : null,
-    user.role === "SCOUT" ? db.scoutProfile.findUnique({ where: { userId: user.id }, select: { verified: true } }) : null,
+    user.role === "SCOUT" ? db.scoutProfile.findUnique({ where: { userId: user.id }, select: { verified: true, subscribedTo: true } }) : null,
   ]);
-  return { id: user.id, role: user.role, phone: user.phone, coachVerified: !!coach?.verified, scoutVerified: !!scout?.verified };
+  return {
+    id: user.id, role: user.role, phone: user.phone,
+    coachVerified: !!coach?.verified, scoutVerified: !!scout?.verified,
+    scoutActive: !!scout && subscriptionActive(scout.subscribedTo),
+  };
 }
 
 export async function playerContext(playerId: string): Promise<(PlayerContext & { teamId: string }) | null> {

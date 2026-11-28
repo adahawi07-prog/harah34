@@ -5,7 +5,10 @@ import { AGE_GROUPS } from "@/lib/constants";
 import { STATUS_LABELS, allowedTransitions } from "@/lib/match";
 import { toRiyadhLocal } from "@/lib/admin-validation";
 import ActionForm from "@/components/ActionForm";
-import { adminMatchStatus, assignMatch, generateSchedule } from "../../actions";
+import { adminMatchStatus, advance, assignMatch, generateSchedule } from "../../actions";
+import { NATIONAL_REGION, NEXT_STAGE, QUALIFY_COUNT, STAGE_LABELS } from "@/lib/stages";
+import { stageGroups } from "@/lib/stage-service";
+import type { Stage } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -16,19 +19,23 @@ export default async function AdminSeason({ params }: { params: Promise<{ id: st
   const season = await db.season.findUnique({ where: { id } });
   if (!season) notFound();
 
-  const [matches, coaches, approvedTeams] = await Promise.all([
+  const isNational = season.region === NATIONAL_REGION;
+  const [matches, coaches, approvedTeams, regionalSeasons] = await Promise.all([
     db.match.findMany({
       where: { seasonId: id },
-      orderBy: [{ governorate: "asc" }, { ageGroup: "asc" }, { round: "asc" }],
+      orderBy: [{ stage: "asc" }, { governorate: "asc" }, { ageGroup: "asc" }, { round: "asc" }],
       include: { homeTeam: { select: { name: true } }, awayTeam: { select: { name: true } } },
     }),
     db.user.findMany({ where: { role: "COACH", coachProfile: { verified: true } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.team.count({ where: { seasonId: id, status: "APPROVED" } }),
+    isNational ? db.season.findMany({ where: { region: { not: NATIONAL_REGION } }, orderBy: { startDate: "desc" } }) : Promise.resolve([]),
   ]);
+  const stagesHere = (["NEIGHBORHOOD", "GOVERNORATE", "REGION", "NATIONAL"] as Stage[]).filter((st) => matches.some((m) => m.stage === st));
+  const stageSummaries = await Promise.all(stagesHere.map(async (st) => ({ stage: st, groups: await stageGroups([id], st) })));
 
   const groups = new Map<string, typeof matches>();
   for (const m of matches) {
-    const key = `${m.governorate} · ${AGE_GROUPS[m.ageGroup].label}`;
+    const key = `${STAGE_LABELS[m.stage]} · ${m.governorate} · ${AGE_GROUPS[m.ageGroup].label}`;
     groups.set(key, [...(groups.get(key) ?? []), m]);
   }
 
@@ -44,6 +51,49 @@ export default async function AdminSeason({ params }: { params: Promise<{ id: st
         <button className="btn">توليد القرعة</button>
         <span className="text-sm text-muted">المباريات الموجودة لا تتغير. الفريق المعتمد بعد القرعة تُضاف مبارياته في جولات جديدة.</span>
       </ActionForm>
+
+      <section className="card space-y-4">
+        <h2 className="text-2xl font-black">التأهل للمراحل التالية</h2>
+        {stageSummaries.length === 0 && !isNational && <p className="text-muted">ولّد القرعة أولًا.</p>}
+        {stageSummaries.map(({ stage, groups }) => {
+          const next = NEXT_STAGE[stage];
+          return (
+            <div key={stage} className="space-y-2 border-b border-line pb-4 last:border-0">
+              <h3 className="text-lg font-black">{STAGE_LABELS[stage]}</h3>
+              <ul className="space-y-1 text-sm">
+                {groups.map((g) => (
+                  <li key={g.groupName + g.ageGroup}>
+                    <b>{g.groupName} · {AGE_GROUPS[g.ageGroup].label}</b>:{" "}
+                    {g.complete
+                      ? next
+                        ? <>تأهل {g.qualified.map((tid) => g.teams.get(tid)?.name).join("، ")}</>
+                        : <>البطل <b className="text-pitch-text">{g.teams.get(g.rows[0]?.teamId)?.name}</b></>
+                      : <span className="text-muted">لم تكتمل (المتصدر الآن: {g.teams.get(g.rows[0]?.teamId)?.name ?? "—"})</span>}
+                  </li>
+                ))}
+              </ul>
+              {next && next !== "NATIONAL" && (
+                <ActionForm action={advance.bind(null, id, stage)} className="flex flex-wrap items-center gap-3"
+                  confirm={`إنشاء مباريات ${STAGE_LABELS[next]} من المجموعات المكتملة؟`}>
+                  <button className="btn !px-4 !py-2 text-sm">تأهيل إلى {STAGE_LABELS[next]} (أفضل {QUALIFY_COUNT[stage]})</button>
+                </ActionForm>
+              )}
+              {stage === "REGION" && <p className="text-sm text-muted">أبطال المنطقة يتأهلون للنهائيات من صفحة الموسم الوطني («{NATIONAL_REGION}»).</p>}
+            </div>
+          );
+        })}
+        {isNational && (
+          <ActionForm action={advance.bind(null, id, "REGION")} className="space-y-2" confirm="إنشاء مباريات النهائيات الوطنية من أبطال المناطق؟">
+            <p className="font-bold">مواسم المناطق المشاركة في النهائيات:</p>
+            {regionalSeasons.map((rs) => (
+              <label key={rs.id} className="flex items-center gap-2">
+                <input type="checkbox" name="sources" value={rs.id} className="size-4" /> {rs.name} ({rs.region})
+              </label>
+            ))}
+            <button className="btn !px-4 !py-2 text-sm">تأهيل أبطال المناطق للنهائيات</button>
+          </ActionForm>
+        )}
+      </section>
 
       {coaches.length === 0 && <p className="card text-red-800">لا يوجد مدربون معتمدون بعد. اعتمد مدربين من صفحة «المدربون والكشّافون».</p>}
 

@@ -10,6 +10,12 @@ import { matchAssignInput, seasonInput, userRoleInput } from "@/lib/admin-valida
 import { resendTeamConsent } from "@/lib/consent-service";
 import { generateSeasonSchedule } from "@/lib/schedule-service";
 import { setMatchStatus } from "@/lib/match-service";
+import { notify } from "@/lib/notify";
+import { smsNotify } from "@/lib/sms/messages";
+import { grantSubscription } from "@/lib/payment-service";
+import { advanceStage } from "@/lib/stage-service";
+import { NATIONAL_REGION } from "@/lib/stages";
+import type { Stage } from "@prisma/client";
 
 // كل إجراء هنا يتحقق من دور الإدارة بنفسه، ولا يعتمد على حماية الصفحة.
 
@@ -22,6 +28,11 @@ export async function setTeamStatus(teamId: string, status: ApprovalStatus, _s: 
       db.team.update({ where: { id: teamId }, data: { status } }),
       audit(db, admin.id, "team.status", "Team", teamId, { from: team.status, to: status }),
     ]);
+    if (status === "APPROVED") {
+      await notify(team.managerId, { title: "اعتُمد فريقك", body: `فريق «${team.name}» معتمد في الدوري.`, link: "/standings" }, { sms: smsNotify.teamApproved(team.name) });
+    } else if (status === "REJECTED") {
+      await notify(team.managerId, { title: "لم يُعتمد فريقك", body: `تواصل مع الإدارة بخصوص فريق «${team.name}».` });
+    }
     revalidatePath("/admin", "layout");
     return { ok: status === "APPROVED" ? "تم اعتماد الفريق" : status === "REJECTED" ? "تم رفض الفريق" : "أُعيد الفريق للمراجعة" };
   });
@@ -90,6 +101,13 @@ export async function reviewApplication(userId: string, kind: "coach" | "scout",
       if (approve) await tx.user.update({ where: { id: userId }, data: { role: kind === "coach" ? "COACH" : "SCOUT" } });
       await audit(tx, admin.id, `${kind}.review`, "User", userId, { approve });
     });
+    const kindLabel = kind === "coach" ? "كمدرب" : "ككشّاف";
+    if (approve) {
+      await notify(userId, { title: `اعتُمد حسابك ${kindLabel}`, body: kind === "coach" ? "ستصلك المباريات المسندة إليك." : "اشترك لتبدأ البحث في ملفات اللاعبين.", link: kind === "coach" ? "/coach" : "/scouts" },
+        { sms: smsNotify.applicationApproved(kindLabel) });
+    } else {
+      await notify(userId, { title: "لم يُقبل طلب الاعتماد", body: "يمكنك تعديل طلبك وإعادة إرساله.", link: "/apply" });
+    }
     revalidatePath("/admin", "layout");
     return { ok: approve ? "تم الاعتماد" : "تم رفض الطلب" };
   });
@@ -131,7 +149,7 @@ export async function assignMatch(matchId: string, _s: ActionState, form: FormDa
   return runAction(async () => {
     const admin = await requireRole("ADMIN");
     const input = matchAssignInput.parse(Object.fromEntries(form));
-    const match = await db.match.findUnique({ where: { id: matchId } });
+    const match = await db.match.findUnique({ where: { id: matchId }, include: { homeTeam: { select: { name: true } }, awayTeam: { select: { name: true } } } });
     if (!match) return { error: "المباراة غير موجودة" };
     if (input.coachId) {
       const coach = await db.user.findFirst({ where: { id: input.coachId, role: "COACH", coachProfile: { verified: true } } });
@@ -143,6 +161,12 @@ export async function assignMatch(matchId: string, _s: ActionState, form: FormDa
         coachId: input.coachId, scheduledAt: input.scheduledAt?.toISOString() ?? null, venue: input.venue,
       }),
     ]);
+    if (input.coachId && input.coachId !== match.coachId) {
+      const when = input.scheduledAt ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" }).format(input.scheduledAt) : "";
+      await notify(input.coachId,
+        { title: "مباراة جديدة مسندة إليك", body: `${match.homeTeam.name} ضد ${match.awayTeam.name}${when ? ` · ${when}` : ""}`, link: `/coach/matches/${matchId}` },
+        { sms: smsNotify.matchAssigned(match.homeTeam.name, match.awayTeam.name, when) });
+    }
     revalidatePath(`/admin/seasons/${match.seasonId}`);
     return { ok: "تم الحفظ" };
   });
@@ -155,5 +179,43 @@ export async function adminMatchStatus(matchId: string, to: MatchStatus, _s: Act
     if (!r.ok) return { error: r.error };
     revalidatePath("/admin", "layout");
     return { ok: "تم تغيير الحالة" };
+  });
+}
+
+export async function grantScoutSubscription(userId: string, _s: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const admin = await requireRole("ADMIN");
+    const v = String(form.get("until") ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return { error: "اختر التاريخ" };
+    const until = new Date(`${v}T23:59:59+03:00`);
+    const profile = await db.scoutProfile.findUnique({ where: { userId } });
+    if (!profile?.verified) return { error: "الكشّاف غير معتمد" };
+    await grantSubscription(admin.id, userId, until);
+    await notify(userId, { title: "تم تفعيل اشتراكك", body: "منحتك الإدارة اشتراكًا في بحث الكشّافين.", link: "/scouts" });
+    revalidatePath("/admin/people");
+    return { ok: "تم منح الاشتراك" };
+  });
+}
+
+/** تأهيل المتصدرين وإنشاء مباريات المرحلة التالية */
+export async function advance(seasonId: string, from: Stage, _s: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const admin = await requireRole("ADMIN");
+    const season = await db.season.findUnique({ where: { id: seasonId } });
+    if (!season) return { error: "الموسم غير موجود" };
+    let sources = [seasonId];
+    if (from === "REGION") {
+      // النهائيات: الموسم الحالي هو الموسم الوطني، والمصادر مواسم المناطق المختارة
+      if (season.region !== NATIONAL_REGION) return { error: `النهائيات تُنشأ من موسم منطقته «${NATIONAL_REGION}»` };
+      sources = form.getAll("sources").map(String);
+      if (sources.length < 2) return { error: "اختر موسمين إقليميين على الأقل" };
+    }
+    const r = await advanceStage(sources, from, seasonId);
+    await audit(db, admin.id, "season.advance", "Season", seasonId, { from, sources, ...r });
+    revalidatePath(`/admin/seasons/${seasonId}`);
+    const parts = [r.created ? `أُنشئت ${r.created} مباراة في ${r.groups.length} مجموعة` : "لم تُنشأ مباريات جديدة"];
+    if (r.incomplete.length) parts.push(`مجموعات لم تكتمل بعد: ${r.incomplete.join("، ")}`);
+    if (r.waiting.length) parts.push(`بانتظار متأهلين آخرين: ${r.waiting.join("، ")}`);
+    return { ok: parts.join(". ") };
   });
 }

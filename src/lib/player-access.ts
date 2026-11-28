@@ -7,6 +7,8 @@ export type Viewer = {
   phone: string;
   coachVerified: boolean;
   scoutVerified: boolean;
+  /** اشتراك الكشّاف ساري (أو الاشتراكات معطّلة) */
+  scoutActive: boolean;
 };
 
 export type PlayerContext = {
@@ -24,7 +26,7 @@ export type ViewerRelation = "admin" | "guardian" | "manager" | "coach" | "scout
 /**
  * علاقة المشاهد باللاعب. الملف ليس عامًا لأن أغلب اللاعبين قاصرون:
  * الإدارة، ولي الأمر، مسؤول الفريق، مدرب مباريات الفريق المعتمد،
- * والكشّاف المعتمد إذا وافق ولي الأمر على الظهور للكشّافين.
+ * والكشّاف المعتمد ذو الاشتراك الساري إذا وافق ولي الأمر على الظهور للكشّافين.
  */
 export function relationTo(v: Viewer | null, p: PlayerContext): ViewerRelation {
   if (!v) return null;
@@ -33,7 +35,7 @@ export function relationTo(v: Viewer | null, p: PlayerContext): ViewerRelation {
   if (v.id === p.teamManagerId) return "manager";
   if (v.role === "COACH" && v.coachVerified && p.coachIds.includes(v.id)) return "coach";
   if (
-    v.role === "SCOUT" && v.scoutVerified && p.teamApproved &&
+    v.role === "SCOUT" && v.scoutVerified && v.scoutActive && p.teamApproved &&
     p.scopes.includes("SCOUT_VISIBLE") && p.scopes.includes("PARTICIPATION")
   ) return "scout";
   return null;

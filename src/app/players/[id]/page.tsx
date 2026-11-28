@@ -14,6 +14,7 @@ import { setIdVerified } from "../actions";
 import RatingTrend from "./RatingTrend";
 import MediaUploader from "./MediaUploader";
 import DeleteMedia from "./DeleteMedia";
+import ScoutPanel from "./ScoutPanel";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -187,6 +188,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           />
         )}
       </section>
+
+      {rel === "scout" && <ScoutPanel playerId={player.id} scoutId={user.id} />}
 
       {(rel === "admin" || rel === "guardian" || rel === "manager") && (
         <section className="card space-y-2 text-sm">

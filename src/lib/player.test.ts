@@ -11,7 +11,7 @@ const ctx: PlayerContext = {
   coachIds: ["coach1"],
   scopes: ["PARTICIPATION", "SCOUT_VISIBLE"],
 };
-const v = (o: Partial<Viewer>): Viewer => ({ id: "u", role: "TEAM_MANAGER", phone: "+966599999999", coachVerified: false, scoutVerified: false, ...o });
+const v = (o: Partial<Viewer>): Viewer => ({ id: "u", role: "TEAM_MANAGER", phone: "+966599999999", coachVerified: false, scoutVerified: false, scoutActive: true, ...o });
 
 describe("من يرى ملف اللاعب", () => {
   it("العلاقات المسموحة", () => {
@@ -28,6 +28,7 @@ describe("من يرى ملف اللاعب", () => {
     expect(relationTo(v({ id: "coach2", role: "COACH", coachVerified: true }), ctx)).toBeNull();
     expect(relationTo(v({ id: "coach1", role: "COACH", coachVerified: false }), ctx)).toBeNull();
     expect(relationTo(v({ role: "SCOUT", scoutVerified: false }), ctx)).toBeNull();
+    expect(relationTo(v({ role: "SCOUT", scoutVerified: true, scoutActive: false }), ctx)).toBeNull();
     expect(relationTo(v({ role: "SCOUT", scoutVerified: true }), { ...ctx, scopes: ["PARTICIPATION"] })).toBeNull();
     expect(relationTo(v({ role: "SCOUT", scoutVerified: true }), { ...ctx, teamApproved: false })).toBeNull();
   });
