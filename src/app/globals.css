@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0e2a1f;       /* أخضر داكن */
+  --color-paper: #f6f4ec;     /* ورقي */
+  --color-pitch: #1fa463;     /* أخضر */
+  --color-pitch-text: #157a48;/* أخضر للنص على الفاتح */
+  --color-gold: #d4a73a;      /* ذهبي */
+  --color-muted: #4a5a52;
+  --color-muted-dark: #bfd3c8;
+  --color-line: #dcd8ca;
+  --color-card: #fffdf7;
+  --font-display: var(--font-cairo), Tahoma, sans-serif;
+  --font-sans: var(--font-tajawal), Tahoma, sans-serif;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+}
+
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.75rem 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  background: var(--color-pitch-text);
+  color: var(--color-paper);
+}
+.btn:disabled { opacity: 0.5; }
+
+.input {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  background: white;
+}
+.input:focus { outline: 2px solid var(--color-pitch); }
+
+.label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}

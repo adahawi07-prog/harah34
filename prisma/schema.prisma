@@ -1,0 +1,267 @@
+// نموذج بيانات «حارة 34»
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  COACH
+  TEAM_MANAGER
+  GUARDIAN
+  SCOUT
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AgeGroup {
+  U2012_2014 // مواليد 2012–2014
+  U2009_2011 // مواليد 2009–2011
+  U2006_2008 // مواليد 2006–2008
+}
+
+enum Position {
+  GOALKEEPER  // حارس مرمى
+  DEFENDER    // مدافع
+  FULLBACK    // ظهير
+  MIDFIELDER  // وسط
+  WINGER      // جناح
+  FORWARD     // مهاجم
+}
+
+enum PitchType {
+  GRASS // نجيلي
+  DIRT  // ترابي
+  NONE  // لا يوجد
+}
+
+enum Stage {
+  NEIGHBORHOOD // الحي
+  GOVERNORATE  // المحافظة
+  REGION       // المنطقة
+  NATIONAL     // النهائيات الوطنية
+}
+
+enum MatchStatus {
+  SCHEDULED
+  LIVE
+  FINISHED
+  CANCELLED
+}
+
+enum MatchEventType {
+  GOAL
+  ASSIST
+  YELLOW_CARD
+  RED_CARD
+}
+
+enum ConsentScope {
+  PARTICIPATION // المشاركة في الدوري
+  MEDIA         // نشر الصور والمقاطع
+  SCOUT_VISIBLE // الظهور للكشّافين
+}
+
+enum LicenseLevel {
+  C
+  B
+  A
+  PRO
+}
+
+enum ContactRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique // +9665XXXXXXXX
+  role      Role
+  createdAt DateTime @default(now())
+
+  coachProfile    CoachProfile?
+  scoutProfile    ScoutProfile?
+  managedTeams    Team[]            @relation("TeamManager")
+  coachedMatches  Match[]           @relation("MatchCoach")
+  evaluations     Evaluation[]
+  contactRequests ScoutContactRequest[]
+}
+
+model CoachProfile {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id])
+  licenseLevel  LicenseLevel
+  licenseNumber String
+  licenseFile   String? // رابط ملف الرخصة
+  verified      Boolean      @default(false)
+  verifiedAt    DateTime?
+}
+
+model ScoutProfile {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id])
+  organization String // النادي أو الأكاديمية
+  verified     Boolean   @default(false)
+  subscribedTo DateTime?
+}
+
+model Season {
+  id        String   @id @default(cuid())
+  name      String // مثال: دوري جازان التجريبي 2027
+  region    String // مثال: جازان
+  startDate DateTime
+  endDate   DateTime
+  teams     Team[]
+  matches   Match[]
+}
+
+model Team {
+  id           String         @id @default(cuid())
+  name         String
+  region       String         @default("جازان")
+  governorate  String
+  neighborhood String
+  ageGroup     AgeGroup
+  pitchType    PitchType
+  pitchMapUrl  String?
+  status       ApprovalStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+
+  managerId String
+  manager   User   @relation("TeamManager", fields: [managerId], references: [id])
+  seasonId  String
+  season    Season @relation(fields: [seasonId], references: [id])
+
+  players      Player[]
+  homeMatches  Match[]  @relation("HomeTeam")
+  awayMatches  Match[]  @relation("AwayTeam")
+
+  @@unique([seasonId, name, governorate])
+  @@index([governorate, ageGroup])
+}
+
+model Player {
+  id            String   @id @default(cuid())
+  fullName      String
+  birthYear     Int
+  position      Position
+  guardianPhone String // +9665XXXXXXXX — لا يظهر للكشّافين أبدًا
+  isCaptain     Boolean  @default(false)
+  idVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id])
+
+  consents        GuardianConsent[]
+  events          MatchEvent[]
+  evaluations     Evaluation[]
+  media           Media[]
+  contactRequests ScoutContactRequest[]
+
+  @@index([teamId])
+  @@index([birthYear, position])
+}
+
+model GuardianConsent {
+  id            String       @id @default(cuid())
+  playerId      String
+  player        Player       @relation(fields: [playerId], references: [id])
+  scope         ConsentScope
+  guardianPhone String
+  grantedAt     DateTime     @default(now())
+  revokedAt     DateTime?
+
+  @@unique([playerId, scope])
+}
+
+model Match {
+  id          String      @id @default(cuid())
+  seasonId    String
+  season      Season      @relation(fields: [seasonId], references: [id])
+  stage       Stage       @default(NEIGHBORHOOD)
+  round       Int
+  governorate String
+  ageGroup    AgeGroup
+  scheduledAt DateTime?
+  venue       String?
+  status      MatchStatus @default(SCHEDULED)
+  homeScore   Int?
+  awayScore   Int?
+
+  homeTeamId String
+  homeTeam   Team   @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeamId String
+  awayTeam   Team   @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  coachId    String?
+  coach      User?  @relation("MatchCoach", fields: [coachId], references: [id])
+
+  events      MatchEvent[]
+  evaluations Evaluation[]
+  media       Media[]
+
+  @@index([seasonId, governorate, ageGroup])
+}
+
+model MatchEvent {
+  id       String         @id @default(cuid())
+  matchId  String
+  match    Match          @relation(fields: [matchId], references: [id])
+  playerId String
+  player   Player         @relation(fields: [playerId], references: [id])
+  type     MatchEventType
+  minute   Int?
+}
+
+model Evaluation {
+  id         String   @id @default(cuid())
+  matchId    String
+  match      Match    @relation(fields: [matchId], references: [id])
+  playerId   String
+  player     Player   @relation(fields: [playerId], references: [id])
+  coachId    String
+  coach      User     @relation(fields: [coachId], references: [id])
+  technical  Int // المهارة الفنية 1–10
+  physical   Int // اللياقة والسرعة 1–10
+  tactical   Int // الفهم التكتيكي 1–10
+  discipline Int // الانضباط والسلوك 1–10
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  @@unique([matchId, playerId, coachId])
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id])
+  matchId   String?
+  match     Match?   @relation(fields: [matchId], references: [id])
+  url       String
+  kind      String // video | image
+  createdAt DateTime @default(now())
+}
+
+model ScoutContactRequest {
+  id        String               @id @default(cuid())
+  scoutId   String
+  scout     User                 @relation(fields: [scoutId], references: [id])
+  playerId  String
+  player    Player               @relation(fields: [playerId], references: [id])
+  message   String
+  status    ContactRequestStatus @default(PENDING)
+  createdAt DateTime             @default(now())
+}
