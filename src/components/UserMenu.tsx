@@ -10,6 +10,7 @@ export default async function UserMenu() {
   }
   return (
     <form action="/api/auth/logout" method="post" className="flex items-center gap-3">
+      {user.role === "ADMIN" && <Link href="/admin" className="font-bold text-gold hover:text-paper">لوحة الإدارة</Link>}
       <span className="text-paper">{user.name || ROLE_LABELS[user.role]}</span>
       <button className="underline hover:text-paper">خروج</button>
     </form>

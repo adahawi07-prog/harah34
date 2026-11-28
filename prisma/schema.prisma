@@ -97,6 +97,23 @@ model User {
   evaluations     Evaluation[]
   contactRequests ScoutContactRequest[]
   sessions        Session[]
+  auditLogs       AuditLog[]
+  matchEvents     MatchEvent[]
+}
+
+// سجل تدقيق لكل تعديل حساس: النتائج، الأحداث، التقييمات، الاعتمادات، الأدوار. لا تُكتب فيه أرقام جوالات.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String // مثل: match.status، match.event.add، team.status، user.role
+  entity    String // Match | Team | User | Evaluation ...
+  entityId  String
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
 }
 
 // رمز تحقق لمرة واحدة يُرسل برسالة نصية. لا يُخزَّن الرمز نفسه، فقط بصمته (HMAC).
@@ -148,9 +165,11 @@ model CoachProfile {
   user          User         @relation(fields: [userId], references: [id])
   licenseLevel  LicenseLevel
   licenseNumber String
-  licenseFile   String? // رابط ملف الرخصة
+  licenseFile   String? // مفتاح ملف الرخصة في التخزين (لا يُعرض إلا للإدارة)
   verified      Boolean      @default(false)
   verifiedAt    DateTime?
+  rejectedAt    DateTime?
+  appliedAt     DateTime     @default(now())
 }
 
 model ScoutProfile {
@@ -160,6 +179,8 @@ model ScoutProfile {
   organization String // النادي أو الأكاديمية
   verified     Boolean   @default(false)
   subscribedTo DateTime?
+  rejectedAt   DateTime?
+  appliedAt    DateTime  @default(now())
 }
 
 model Season {
@@ -269,6 +290,17 @@ model MatchEvent {
   player   Player         @relation(fields: [playerId], references: [id])
   type     MatchEventType
   minute   Int?
+
+  // صناعة الهدف ترتبط بالهدف نفسه، وتُحذف معه
+  relatedEventId String?
+  relatedEvent   MatchEvent?  @relation("RelatedEvent", fields: [relatedEventId], references: [id], onDelete: Cascade)
+  relatedEvents  MatchEvent[] @relation("RelatedEvent")
+
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([matchId])
 }
 
 model Evaluation {

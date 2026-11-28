@@ -1,7 +1,7 @@
 // إنشاء طلبات موافقة ولي الأمر وإرسالها، وتسجيل الرد
 import { db } from "./db.ts";
 import { randomToken, sha256 } from "./secrets.ts";
-import { CONSENT_LINK_TTL_MS, consentChanges, consentLinkState, type ConsentAnswer } from "./consent.ts";
+import { CONSENT_LINK_TTL_MS, consentChanges, consentLinkState, resendReason, type ConsentAnswer } from "./consent.ts";
 import { getSmsProvider } from "./sms/index.ts";
 import { smsText } from "./sms/messages.ts";
 import { maskPhone } from "./phone.ts";
@@ -97,4 +97,49 @@ export async function respondToConsent(token: string, answer: ConsentAnswer): Pr
   });
   if (outcome === "answered") return { ok: false, status: 409, message: "تم تسجيل ردك على هذا الرابط مسبقًا" };
   return { ok: true };
+}
+
+/** حالة موافقة كل لاعب في فريق، مع سبب إعادة الإرسال إن وجد */
+export async function teamConsentStatus(teamId: string, now = new Date()) {
+  const players = await db.player.findMany({
+    where: { teamId },
+    orderBy: { fullName: "asc" },
+    select: {
+      id: true,
+      fullName: true,
+      guardianPhone: true,
+      consents: { where: { revokedAt: null }, select: { scope: true } },
+      consentRequests: { orderBy: { createdAt: "desc" }, take: 1 },
+    },
+  });
+  return players.map((p) => {
+    const latest = p.consentRequests[0] ?? null;
+    const hasParticipation = p.consents.some((c) => c.scope === "PARTICIPATION");
+    return {
+      id: p.id,
+      fullName: p.fullName,
+      guardianPhone: p.guardianPhone,
+      scopes: p.consents.map((c) => c.scope),
+      hasParticipation,
+      declined: !!latest?.declined,
+      latest,
+      resend: resendReason({ hasParticipation, latest }, now),
+    };
+  });
+}
+
+/** يعيد إرسال روابط الموافقة لمن يستحق في الفريق، ويُبطل الروابط القديمة غير المستخدمة */
+export async function resendTeamConsent(teamId: string, now = new Date()) {
+  const team = await db.team.findUnique({ where: { id: teamId }, select: { name: true } });
+  if (!team) return { sent: 0, failed: 0, skipped: 0 };
+  const status = await teamConsentStatus(teamId, now);
+  const targets = status.filter((p) => p.resend);
+  if (targets.length) {
+    await db.consentRequest.updateMany({
+      where: { playerId: { in: targets.map((t) => t.id) }, respondedAt: null, expiresAt: { gt: now } },
+      data: { expiresAt: now },
+    });
+  }
+  const r = await sendConsentRequests(team.name, targets, now);
+  return { ...r, skipped: status.length - targets.length };
 }

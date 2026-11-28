@@ -21,8 +21,10 @@ npm run dev
 | تسجيل فريق | `/register` |
 | الترتيب | `/standings?governorate=صبيا&ageGroup=U2009_2011` |
 | مباريات المدرب | `/coach` |
-| تقييم لاعبي مباراة | `/coach/matches/[id]` |
+| إدارة المباراة وتقييم لاعبيها | `/coach/matches/[id]` |
 | بحث الكشّافين | `/scouts` |
+| طلب اعتماد مدرب أو كشّاف | `/apply` |
+| لوحة الإدارة | `/admin` |
 
 ## الـAPI
 | المسار | الوظيفة |
@@ -34,6 +36,9 @@ npm run dev
 | `POST /api/teams` | تسجيل فريق ولاعبيه |
 | `POST /api/evaluations` | حفظ تقييمات المدرب |
 | `POST /api/seasons/[id]/schedule` | توليد قرعة دوري الحارة (الإدارة) |
+| `GET /api/admin/files?key=` | عرض رخصة مدرب (الإدارة) |
+
+إجراءات لوحة الإدارة وتسجيل أحداث المباراة تعمل عبر Server Actions في `src/app/admin/actions.ts` و `src/app/coach/matches/[id]/actions.ts`.
 
 ## مع Claude Code
 افتح المجلد في Claude Code وابدأ بـ:

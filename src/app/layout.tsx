@@ -40,7 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
         <footer className="mx-auto max-w-5xl px-4 py-8 text-sm text-muted">
-          حارة 34 · الطريق إلى كأس العالم 2034
+          حارة 34 · الطريق إلى كأس العالم 2034 ·{" "}
+          <Link href="/apply" className="underline hover:text-ink">مدرب معتمد أو كشّاف؟ قدّم طلبك</Link>
         </footer>
       </body>
     </html>

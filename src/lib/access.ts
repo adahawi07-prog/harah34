@@ -8,12 +8,15 @@ export type AccessRule = { prefix: string; roles: Role[] | "any" };
  * أي مسار غير مذكور هنا عام.
  */
 export const ACCESS_RULES: AccessRule[] = [
+  { prefix: "/admin", roles: ["ADMIN"] },
+  { prefix: "/apply", roles: "any" },
   { prefix: "/register", roles: ["TEAM_MANAGER"] },
   { prefix: "/coach", roles: ["COACH"] },
   { prefix: "/scouts", roles: ["SCOUT"] },
   { prefix: "/api/teams", roles: ["TEAM_MANAGER"] },
   { prefix: "/api/evaluations", roles: ["COACH"] },
   { prefix: "/api/seasons", roles: ["ADMIN"] },
+  { prefix: "/api/admin", roles: ["ADMIN"] },
 ];
 
 function matches(pathname: string, prefix: string): boolean {

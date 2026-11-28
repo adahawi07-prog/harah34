@@ -34,3 +34,35 @@ export function roundRobin(teamIds: string[]): Fixture[] {
   }
   return fixtures;
 }
+
+/**
+ * مباريات ناقصة لمجموعة لها قرعة مسبقًا (فريق اعتُمد بعد القرعة):
+ * كل زوج لم يتقابل يُضاف في جولات جديدة بعد آخر جولة، بحيث لا يلعب فريق مرتين في الجولة.
+ */
+export function missingFixtures(teamIds: string[], existing: { homeTeamId: string; awayTeamId: string }[], afterRound: number): Fixture[] {
+  const key = (a: string, b: string) => [a, b].sort().join("|");
+  const played = new Set(existing.map((m) => key(m.homeTeamId, m.awayTeamId)));
+  const pending: [string, string][] = [];
+  for (let i = 0; i < teamIds.length; i++) {
+    for (let j = i + 1; j < teamIds.length; j++) {
+      if (!played.has(key(teamIds[i], teamIds[j]))) pending.push([teamIds[i], teamIds[j]]);
+    }
+  }
+  const fixtures: Fixture[] = [];
+  let round = afterRound;
+  while (pending.length) {
+    round++;
+    const busy = new Set<string>();
+    for (let i = 0; i < pending.length; ) {
+      const [a, b] = pending[i];
+      if (busy.has(a) || busy.has(b)) {
+        i++;
+        continue;
+      }
+      busy.add(a).add(b);
+      fixtures.push({ round, homeTeamId: round % 2 ? a : b, awayTeamId: round % 2 ? b : a });
+      pending.splice(i, 1);
+    }
+  }
+  return fixtures;
+}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { AuthError, requireRole } from "@/lib/auth";
+import { audit } from "@/lib/audit";
 import { evaluationInput, zodMessages } from "@/lib/validation";
 
 /** حفظ تقييمات المدرب لمباراة. المدرب لا يقيّم إلا مباراة مسندة إليه، والتقييم المكرر يُحدَّث. */
@@ -38,15 +39,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ errors: ["فيه لاعب ليس من فريقي المباراة أو لم يوافق ولي أمره بعد"] }, { status: 400 });
     }
 
-    await db.$transaction(
-      evaluations.map((e) =>
+    await db.$transaction([
+      ...evaluations.map((e) =>
         db.evaluation.upsert({
           where: { matchId_playerId_coachId: { matchId, playerId: e.playerId, coachId: coach.id } },
           update: { technical: e.technical, physical: e.physical, tactical: e.tactical, discipline: e.discipline, notes: e.notes },
           create: { matchId, coachId: coach.id, ...e },
         }),
       ),
-    );
+      audit(db, coach.id, "evaluation.save", "Match", matchId, {
+        evaluations: evaluations.map(({ playerId, technical, physical, tactical, discipline }) => ({ playerId, technical, physical, tactical, discipline })),
+      }),
+    ]);
 
     return NextResponse.json({ saved: evaluations.length });
   } catch (err) {

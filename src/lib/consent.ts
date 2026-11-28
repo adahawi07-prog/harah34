@@ -45,3 +45,28 @@ export function consentLinkState(
   if (req.expiresAt.getTime() <= now.getTime()) return "expired";
   return "valid";
 }
+
+/** لا نرسل لولي الأمر أكثر من رابط في اليوم */
+export const CONSENT_RESEND_COOLDOWN_MS = 24 * 3_600_000;
+
+export type ResendCandidate = {
+  hasParticipation: boolean;
+  latest: { createdAt: Date; expiresAt: Date; sentAt: Date | null; respondedAt: Date | null; declined: boolean } | null;
+};
+
+export type ResendReason = "none" | "failed" | "expired" | "pending";
+
+/**
+ * هل نعيد إرسال رابط الموافقة لهذا اللاعب؟
+ * لا نعيد لمن وافق، ولا لمن رفض (قراره محترم)، ولا لمن وصله رابط خلال آخر 24 ساعة.
+ */
+export function resendReason(c: ResendCandidate, now: Date): ResendReason | null {
+  if (c.hasParticipation) return null;
+  const l = c.latest;
+  if (!l) return "none";
+  if (l.respondedAt) return null; // رفض، أو وافق ثم سُحبت الموافقة
+  if (!l.sentAt) return "failed";
+  if (l.expiresAt.getTime() <= now.getTime()) return "expired";
+  if (now.getTime() - l.createdAt.getTime() >= CONSENT_RESEND_COOLDOWN_MS) return "pending";
+  return null;
+}
