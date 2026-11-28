@@ -48,3 +48,31 @@ export function summarizeRatings(evals: Scores[]): PlayerRatingSummary {
   const overall = round1(evals.reduce((a, e) => a + evaluationAverage(e), 0) / n);
   return { overall, count: n, byCriterion };
 }
+
+export type MatchEvaluation = Scores & { matchId: string; matchDate: Date; round: number; opponent: string };
+
+export type TrendPoint = { matchId: string; date: Date; round: number; opponent: string; average: number; evaluations: number };
+
+/** تطور التقييم: نقطة لكل مباراة (متوسط تقييمات المدربين فيها)، مرتبة زمنيًا */
+export function ratingTrend(evals: MatchEvaluation[]): TrendPoint[] {
+  const byMatch = new Map<string, MatchEvaluation[]>();
+  for (const e of evals) byMatch.set(e.matchId, [...(byMatch.get(e.matchId) ?? []), e]);
+  return [...byMatch.values()]
+    .map((list) => ({
+      matchId: list[0].matchId,
+      date: list[0].matchDate,
+      round: list[0].round,
+      opponent: list[0].opponent,
+      average: Math.round((list.reduce((a, e) => a + evaluationAverage(e), 0) / list.length) * 10) / 10,
+      evaluations: list.length,
+    }))
+    .sort((a, b) => a.date.getTime() - b.date.getTime() || a.round - b.round);
+}
+
+/** الفرق بين متوسط آخر 3 مباريات وأول 3: موجب = تحسّن */
+export function trendDelta(points: TrendPoint[]): number | null {
+  if (points.length < 4) return null;
+  const k = Math.min(3, Math.floor(points.length / 2));
+  const avg = (xs: TrendPoint[]) => xs.reduce((a, p) => a + p.average, 0) / xs.length;
+  return Math.round((avg(points.slice(-k)) - avg(points.slice(0, k))) * 10) / 10;
+}

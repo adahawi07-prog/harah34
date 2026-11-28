@@ -21,6 +21,11 @@ export const AUDIT_LABELS: Record<string, string> = {
   "match.event.add": "تسجيل حدث",
   "match.event.delete": "حذف حدث",
   "evaluation.save": "حفظ تقييمات",
+  "media.upload": "رفع صورة أو مقطع",
+  "media.delete": "حذف صورة أو مقطع",
+  "consent.grant": "موافقة ولي أمر",
+  "consent.revoke": "سحب موافقة ولي أمر",
+  "player.id_verify": "توثيق هوية لاعب",
 };
 
 export const dateTimeFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {

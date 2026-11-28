@@ -45,7 +45,7 @@ export default function ConsentForm({ token, scopes }: { token: string; scopes: 
       </div>
       <Option checked={media} onChange={setMedia} label={scopes.MEDIA.label} text={scopes.MEDIA.description} />
       <Option checked={scoutVisible} onChange={setScoutVisible} label={scopes.SCOUT_VISIBLE.label} text={scopes.SCOUT_VISIBLE.description} />
-      <p className="text-sm text-muted">الموافقتان الأخيرتان اختياريتان، ويمكنك سحبهما لاحقًا بالتواصل مع إدارة حارة 34.</p>
+      <p className="text-sm text-muted">الموافقتان الأخيرتان اختياريتان، ويمكنك تغيير أي موافقة لاحقًا من صفحة «أبنائي» بعد الدخول برقم جوالك.</p>
       {error && <p role="alert" className="text-red-800">{error}</p>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <button type="button" className="btn flex-1" disabled={busy} onClick={() => submit("accept")}>

@@ -5,7 +5,7 @@ import { resendReason, CONSENT_RESEND_COOLDOWN_MS } from "./consent.ts";
 import { matchEventInput, parseRiyadhLocal, seasonInput, toRiyadhLocal, userRoleInput } from "./admin-validation.ts";
 import { ruleFor } from "./access.ts";
 import { missingFixtures, roundRobin } from "./schedule.ts";
-import { LocalStorage } from "./storage.ts";
+import { LocalStorage, newKey } from "./storage.ts";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -76,7 +76,8 @@ describe("الملفات المرفوعة", () => {
 
   it("التخزين المحلي يحفظ ويسترجع ويرفض المفاتيح الخطرة", async () => {
     const s = new LocalStorage(await mkdtemp(path.join(tmpdir(), "h34-")));
-    const key = await s.put("licenses", "pdf", pdf);
+    const key = newKey("licenses", "pdf");
+    await s.put(key, pdf);
     expect(key).toMatch(/^licenses\/[A-Za-z0-9_-]{43}\.pdf$/);
     expect(await s.get(key)).toEqual(Buffer.from(pdf));
     expect(await s.get("../../etc/passwd")).toBeNull();

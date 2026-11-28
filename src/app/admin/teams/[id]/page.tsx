@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { AGE_GROUPS, PITCH_TYPES, TEAM_SIZE } from "@/lib/constants";
@@ -74,7 +75,8 @@ export default async function AdminTeam({ params }: { params: Promise<{ id: stri
           {players.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
               <div>
-                <p className="font-bold">{p.fullName}</p>
+                <Link href={`/players/${p.id}`} className="font-bold underline decoration-line underline-offset-4">{p.fullName}</Link>
+                {p.idVerified && <span className="mr-2 text-xs font-bold text-pitch-text">✓ موثّق</span>}
                 <p className="text-muted" dir="ltr">{formatSaudiPhone(p.guardianPhone)}</p>
               </div>
               <div className="text-left">

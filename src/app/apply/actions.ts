@@ -5,8 +5,8 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { runAction, type ActionState } from "@/lib/action-state";
 import { coachApplicationInput, scoutApplicationInput } from "@/lib/admin-validation";
-import { LICENSE_UPLOAD, validateUpload } from "@/lib/files";
-import { getStorage } from "@/lib/storage";
+import { CONTENT_TYPES, LICENSE_UPLOAD, validateUpload } from "@/lib/files";
+import { getStorage, newKey } from "@/lib/storage";
 
 export async function applyAsCoach(_s: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
@@ -23,7 +23,8 @@ export async function applyAsCoach(_s: ActionState, form: FormData): Promise<Act
       const bytes = new Uint8Array(await file.arrayBuffer());
       const check = validateUpload(bytes, LICENSE_UPLOAD.kinds, LICENSE_UPLOAD.maxBytes);
       if ("error" in check) return { error: check.error };
-      licenseFile = await getStorage().put("licenses", check.kind, bytes);
+      licenseFile = newKey("licenses", check.kind);
+      await getStorage().put(licenseFile, bytes, CONTENT_TYPES[check.kind]);
     }
     if (!licenseFile) return { error: "ارفع صورة الرخصة أو ملف PDF" };
 

@@ -25,6 +25,8 @@ npm run dev
 | بحث الكشّافين | `/scouts` |
 | طلب اعتماد مدرب أو كشّاف | `/apply` |
 | لوحة الإدارة | `/admin` |
+| ملف اللاعب | `/players/[id]` |
+| موافقات ولي الأمر | `/guardian` |
 
 ## الـAPI
 | المسار | الوظيفة |
@@ -37,8 +39,24 @@ npm run dev
 | `POST /api/evaluations` | حفظ تقييمات المدرب |
 | `POST /api/seasons/[id]/schedule` | توليد قرعة دوري الحارة (الإدارة) |
 | `GET /api/admin/files?key=` | عرض رخصة مدرب (الإدارة) |
+| `POST /api/media/upload-url` | حجز رفع صورة أو مقطع (مدرب المباراة) |
+| `POST /api/media/[id]/complete` | التحقق من الملف المرفوع وتفعيله |
+| `GET /api/media/[id]` | عرض صورة أو مقطع (حسب الصلاحية وموافقة النشر) |
+| `DELETE /api/media/[id]` | حذف (الإدارة، أو من رفعه، أو ولي الأمر) |
 
 إجراءات لوحة الإدارة وتسجيل أحداث المباراة تعمل عبر Server Actions في `src/app/admin/actions.ts` و `src/app/coach/matches/[id]/actions.ts`.
+
+## التخزين في الإنتاج
+الملفات (رخص المدربين، صور ومقاطع اللاعبين) خاصة دائمًا. في الإنتاج استخدم حاوية S3 خاصة:
+```
+STORAGE_PROVIDER="s3"
+S3_BUCKET="harah34-private"
+S3_REGION="me-central-1"          # أو auto مع Cloudflare R2
+S3_ENDPOINT=""                    # فارغ لـAWS، أو رابط R2 / Supabase S3
+S3_ACCESS_KEY_ID="..."
+S3_SECRET_ACCESS_KEY="..."
+```
+واضبط CORS للحاوية: السماح بـ`PUT` و`GET` من نطاق الموقع، مع الترويسة `content-type`، لأن المتصفح يرفع الملف مباشرة إلى الحاوية.
 
 ## مع Claude Code
 افتح المجلد في Claude Code وابدأ بـ:

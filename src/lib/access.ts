@@ -10,6 +10,8 @@ export type AccessRule = { prefix: string; roles: Role[] | "any" };
 export const ACCESS_RULES: AccessRule[] = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/apply", roles: "any" },
+  { prefix: "/guardian", roles: "any" },
+  { prefix: "/players", roles: "any" },
   { prefix: "/register", roles: ["TEAM_MANAGER"] },
   { prefix: "/coach", roles: ["COACH"] },
   { prefix: "/scouts", roles: ["SCOUT"] },

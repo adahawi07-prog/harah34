@@ -99,6 +99,7 @@ model User {
   sessions        Session[]
   auditLogs       AuditLog[]
   matchEvents     MatchEvent[]
+  uploadedMedia   Media[]
 }
 
 // سجل تدقيق لكل تعديل حساس: النتائج، الأحداث، التقييمات، الاعتمادات، الأدوار. لا تُكتب فيه أرقام جوالات.
@@ -219,14 +220,15 @@ model Team {
 }
 
 model Player {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   fullName      String
   birthYear     Int
   position      Position
   guardianPhone String // +9665XXXXXXXX — لا يظهر للكشّافين أبدًا
-  isCaptain     Boolean  @default(false)
-  idVerified    Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  isCaptain     Boolean   @default(false)
+  idVerified    Boolean   @default(false) // تحققت الإدارة من الهوية وسنة الميلاد
+  idVerifiedAt  DateTime?
+  createdAt     DateTime  @default(now())
 
   teamId String
   team   Team   @relation(fields: [teamId], references: [id])
@@ -321,15 +323,29 @@ model Evaluation {
   @@unique([matchId, playerId, coachId])
 }
 
+// صورة أو مقطع للاعب. يظهر فقط إذا كانت موافقة النشر (MEDIA) سارية.
 model Media {
-  id        String   @id @default(cuid())
-  playerId  String
-  player    Player   @relation(fields: [playerId], references: [id])
-  matchId   String?
-  match     Match?   @relation(fields: [matchId], references: [id])
-  url       String
-  kind      String // video | image
-  createdAt DateTime @default(now())
+  id           String      @id @default(cuid())
+  playerId     String
+  player       Player      @relation(fields: [playerId], references: [id])
+  matchId      String?
+  match        Match?      @relation(fields: [matchId], references: [id])
+  url          String // مفتاح الملف في التخزين (ليس رابطًا عامًا)
+  kind         String // video | image
+  contentType  String      @default("")
+  sizeBytes    Int         @default(0)
+  caption      String?
+  status       MediaStatus @default(PENDING_UPLOAD)
+  uploadedById String?
+  uploadedBy   User?       @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime    @default(now())
+
+  @@index([playerId, status])
+}
+
+enum MediaStatus {
+  PENDING_UPLOAD // حُجز المفتاح وبانتظار رفع الملف من المتصفح
+  READY
 }
 
 model ScoutContactRequest {

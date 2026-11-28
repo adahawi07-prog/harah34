@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
@@ -98,7 +99,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
               <li key={e.id} className="flex items-center justify-between gap-2 px-4 py-3">
                 <span>
                   <span className="inline-block w-10 font-bold text-muted">{e.minute != null ? `${e.minute}'` : "—"}</span>
-                  {e.type === "GOAL" ? "⚽" : e.type === "YELLOW_CARD" ? "🟨" : "🟥"} <b>{e.player.fullName}</b>
+                  {e.type === "GOAL" ? "⚽" : e.type === "YELLOW_CARD" ? "🟨" : "🟥"} <Link href={`/players/${e.playerId}`} className="font-bold">{e.player.fullName}</Link>
                   <span className="text-sm text-muted"> · {e.player.teamId === home.id ? home.name : away.name}</span>
                   {assistOf.has(e.id) && <span className="block pr-10 text-sm text-muted">صناعة: {assistOf.get(e.id)}</span>}
                 </span>
