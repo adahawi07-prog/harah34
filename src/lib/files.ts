@@ -3,7 +3,7 @@
 export type FileKind = "pdf" | "jpeg" | "png" | "webp" | "mp4" | "mov" | "webm";
 
 export const LICENSE_UPLOAD = {
-  maxBytes: 5 * 1024 * 1024,
+  maxBytes: 4 * 1024 * 1024, // أقل من حد Vercel لحجم الطلب (4.5 ميقابايت)
   kinds: ["pdf", "jpeg", "png", "webp"] as FileKind[],
 };
 

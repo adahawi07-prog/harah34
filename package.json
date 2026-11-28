@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
+    "vercel-build": "prisma generate && prisma migrate deploy && next build",
+    "create-admin": "tsx scripts/create-admin.ts",
+    "check-env": "tsx scripts/check-env.ts",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",

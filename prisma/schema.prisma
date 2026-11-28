@@ -5,7 +5,9 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  // اتصال مباشر للترحيلات (Supabase: المنفذ 5432)، و DATABASE_URL عبر الـpooler للتطبيق
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {

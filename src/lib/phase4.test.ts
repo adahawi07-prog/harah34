@@ -115,3 +115,26 @@ describe("أرقام الجهات الرسمية", () => {
     expect(countBy(["صبيا", "جازان", "صبيا"], (x) => x)).toEqual([{ key: "صبيا", count: 2 }, { key: "جازان", count: 1 }]);
   });
 });
+
+import { checkProductionEnv } from "./env-check.ts";
+describe("فحص إعدادات الإنتاج", () => {
+  const good = {
+    DATABASE_URL: "postgres://x", DIRECT_URL: "postgres://y", AUTH_SECRET: "a".repeat(48), APP_URL: "https://harah34.sa",
+    SMS_PROVIDER: "taqnyat", SMS_SENDER_ID: "Harah34", TAQNYAT_BEARER_TOKEN: "t",
+    STORAGE_PROVIDER: "s3", S3_BUCKET: "b", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s", SCOUT_SUBSCRIPTIONS: "off",
+  };
+  it("الإعدادات الكاملة سليمة", () => {
+    expect(checkProductionEnv(good)).toEqual({ errors: [], warnings: [] });
+  });
+  it("يمنع التشغيل بلا رسائل حقيقية أو بسرّ التطوير أو برابط غير آمن", () => {
+    const r = checkProductionEnv({ ...good, SMS_PROVIDER: "console", AUTH_SECRET: "dev-only-secret-change-me-0123456789abcdef", APP_URL: "http://x" });
+    expect(r.errors.join()).toMatch("SMS_PROVIDER");
+    expect(r.errors.join()).toMatch("سرّ التطوير");
+    expect(r.errors.join()).toMatch("https");
+  });
+  it("ينبّه على التخزين والدفع", () => {
+    const r = checkProductionEnv({ ...good, STORAGE_PROVIDER: undefined, SCOUT_SUBSCRIPTIONS: undefined });
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.length).toBe(2);
+  });
+});

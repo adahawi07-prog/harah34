@@ -51,6 +51,9 @@ npm run dev
 
 إجراءات لوحة الإدارة وتسجيل أحداث المباراة تعمل عبر Server Actions في `src/app/admin/actions.ts` و `src/app/coach/matches/[id]/actions.ts`.
 
+## النشر
+الخطوات كاملة في [`docs/DEPLOY.md`](docs/DEPLOY.md): Supabase و Vercel ومزوّد الرسائل وأول حساب إدارة والتثبيت على الجوال.
+
 ## التخزين في الإنتاج
 الملفات (رخص المدربين، صور ومقاطع اللاعبين) خاصة دائمًا. في الإنتاج استخدم حاوية S3 خاصة:
 ```

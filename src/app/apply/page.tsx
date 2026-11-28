@@ -46,7 +46,7 @@ export default async function ApplyPage() {
               <span className="label">صورة الرخصة أو ملف PDF {coach?.licenseFile && "(مرفوعة، ارفع غيرها للاستبدال)"}</span>
               <input name="license" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="input" required={!coach?.licenseFile} />
             </label>
-            <p className="text-sm text-muted md:col-span-2">لا يرى الرخصة إلا الإدارة. الحد الأقصى 5 ميقابايت.</p>
+            <p className="text-sm text-muted md:col-span-2">لا يرى الرخصة إلا الإدارة. الحد الأقصى 4 ميقابايت.</p>
             <button className="btn md:justify-self-start">إرسال الطلب</button>
           </ActionForm>
         )}

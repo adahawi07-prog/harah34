@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // رفع رخصة المدرب (حتى 5 ميقابايت) يمر عبر Server Action
-  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  // رفع رخصة المدرب (حتى 4 ميقابايت) يمر عبر Server Action
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   poweredByHeader: false,
   async headers() {
     return [
